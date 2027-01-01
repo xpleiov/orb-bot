@@ -1,8 +1,8 @@
 # Opening range breakout bot (Alpaca paper account)
 
-Trades the three strategies from the Algovibes video
+Paper trades strategy A on SPY and QQQ with up to $10,000. It can also run the other strategies from the Algovibes video
 ["I Doubted the World's #1 Scalper. He Humbled Me."](https://www.youtube.com/watch?v=da0QI0C0eIk)
-on **QQQ**, on an Alpaca **paper** account. The code only knows Alpaca's paper address, so it cannot place real orders.
+on an Alpaca **paper** account. The code only knows Alpaca's paper address, so it cannot place real orders.
 
 ## Setup
 
@@ -11,7 +11,7 @@ on **QQQ**, on an Alpaca **paper** account. The code only knows Alpaca's paper a
 3. In the repository: **Settings > Secrets and variables > Actions > New repository secret**. Add
    `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`. Never put keys in a file.
 4. **Actions > Backtest > Run workflow**. It checks the keys first, then shows the results on the run's page.
-5. Paper trading is not switched on here: the daily schedule (`trade.yml`) was left out until the long test is done.
+5. **Trade (paper)** runs on weekdays by itself. To pause it: **Actions > Trade (paper) > ... > Disable workflow**.
 
 After each day, `results/summary.md` and `results/trades.csv` are updated in the repository.
 
@@ -64,7 +64,7 @@ B's target comes from the author's reply in the video's comments. `BL` is "the s
 ### Differences from the video
 - QQQ instead of Nasdaq futures, which Alpaca does not offer.
 - The video allows about 13x leverage. Alpaca's limit is 4x, so days with a tight stop risk less than 2%.
-- The account is split equally between the strategies. Each risks up to 2% of its own share.
+- The capital is split equally between every strategy and market. Each risks up to 2% of its own share.
 - On Alpaca's free plan, live prices and volume come from one exchange (IEX), a small part of all trading. The
   volume rule will sometimes disagree with the backtest, which uses the full market.
 
@@ -80,12 +80,12 @@ Add these under **Settings > Secrets and variables > Actions > Variables**:
 
 | Name | Default | |
 |---|---|---|
-| `STRATEGIES` | `A,B,C` | for example `BL` alone |
+| `STRATEGIES` | `A` | any of A, B, C, BL |
+| `SYMBOLS` | `SPY,QQQ` | markets to trade |
 | `CAPITAL` | `10000` | dollars the bot trades with, even if the account holds more |
-| `RISK_PCT` | `2` | % of each strategy's share per trade |
+| `RISK_PCT` | `2` | % of each share per trade |
 | `MAX_LEVERAGE` | `3.8` | |
 | `SLIPPAGE_PER_SHARE` | `0.01` | dollars, each way |
-| `SYMBOL` | `QQQ` | |
 | `DATA_FEED` | `iex` | `sip` needs Alpaca's paid data plan |
 
 ## If something goes wrong

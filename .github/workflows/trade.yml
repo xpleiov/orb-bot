@@ -1,0 +1,67 @@
+name: Trade (paper)
+
+on:
+  schedule:
+    # GitHub often starts schedules late, so there are three early tries. Runs queue up instead of
+    # overlapping, and a spare one takes over if the first crashes.
+    - cron: "37 8 * * 1-5"
+      timezone: "America/New_York"
+    - cron: "53 8 * * 1-5"
+      timezone: "America/New_York"
+    - cron: "13 9 * * 1-5"
+      timezone: "America/New_York"
+  workflow_dispatch:
+
+concurrency:
+  group: orb-trade
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+  ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+  CAPITAL: ${{ vars.CAPITAL }}
+  STRATEGIES: ${{ vars.STRATEGIES }}
+  RISK_PCT: ${{ vars.RISK_PCT }}
+  MAX_LEVERAGE: ${{ vars.MAX_LEVERAGE }}
+  SLIPPAGE_PER_SHARE: ${{ vars.SLIPPAGE_PER_SHARE }}
+  SYMBOLS: ${{ vars.SYMBOLS }}
+  DATA_FEED: ${{ vars.DATA_FEED }}
+
+jobs:
+  # A job may last 6 hours and the session lasts 6.5, so the day is split in two.
+  morning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r requirements.txt
+      - run: python -m orb live --until 12:46
+
+  afternoon:
+    needs: morning
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r requirements.txt
+      - run: python -m orb live
+      - name: Save results
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results
+          git diff --cached --quiet && exit 0
+          git commit -m "Results $(TZ=America/New_York date +%F)"
+          git pull --rebase
+          git push
