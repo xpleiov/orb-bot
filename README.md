@@ -81,6 +81,7 @@ Add these under **Settings > Secrets and variables > Actions > Variables**:
 | Name | Default | |
 |---|---|---|
 | `STRATEGIES` | `A,B,C` | for example `BL` alone |
+| `CAPITAL` | `10000` | dollars the bot trades with, even if the account holds more |
 | `RISK_PCT` | `2` | % of each strategy's share per trade |
 | `MAX_LEVERAGE` | `3.8` | |
 | `SLIPPAGE_PER_SHARE` | `0.01` | dollars, each way |

@@ -168,6 +168,13 @@ class FakeAlpaca:
 def tmp(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.setattr(c, "CAPITAL", 100_000)
+
+
+def test_capital_caps_the_position(monkeypatch):
+    monkeypatch.setattr(c, "CAPITAL", 10_000)
+    api, trades, _ = play(UP)  # the account itself holds 100,000
+    assert trades and all(t["qty"] * t["entry"] <= 10_000 / 3 * 3.8 for t in trades.values())
 
 
 def play(prices, start=(8, 20), until=None):
@@ -250,7 +257,7 @@ def test_backtest_agrees_with_live(prices):
     bars = market(prices)
     sessions = {d: (at(9, 30, d), at(16, 0, d)) for d in bars}
     specs = [s.SPECS[n] for n in c.STRATEGIES]
-    bt = {t["strategy"]: t for t in backtest.run(sorted(bars.items()), sessions, specs, 100_000 / 3) if t["date"] == str(D)}
+    bt = {t["strategy"]: t for t in backtest.run(sorted(bars.items()), sessions, specs, c.CAPITAL / 3) if t["date"] == str(D)}
     live = play(prices)[1]
     assert bt.keys() == live.keys()
     for k in bt:

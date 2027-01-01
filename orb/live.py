@@ -169,7 +169,7 @@ class Live:
             return
         target = s.target_price(spec, direction, price, stop, atr)
         account = self.api.account()
-        capital = float(account["equity"]) / len(c.STRATEGIES)
+        capital = min(float(account["equity"]), c.CAPITAL) / len(c.STRATEGIES)
         qty = s.position_size(capital, c.RISK_PCT, c.MAX_LEVERAGE, price, stop)
         # Alpaca values short orders a few percent above the market, hence the margin.
         qty = min(qty, int(float(account["buying_power"]) * 0.95 / price))

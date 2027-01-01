@@ -14,7 +14,7 @@ sub.add_parser("check", help="test the keys and the data access without trading"
 bt = sub.add_parser("backtest", help="replay the rules on past data")
 bt.add_argument("--start", type=date.fromisoformat, default=date(2021, 1, 1))
 bt.add_argument("--end", type=date.fromisoformat, default=date.today())
-bt.add_argument("--capital", type=float, default=100_000)
+bt.add_argument("--capital", type=float, default=c.CAPITAL)
 bt.add_argument("--strategies", default="A,B,C,BL")
 sc = sub.add_parser("scan", help="test every strategy and switch combination on many symbols")
 sc.add_argument("--symbols", default="QQQ,SPY,IWM,DIA,SMH,XLK,XLF,XLE,GLD,TLT,AAPL,MSFT,NVDA,AMZN,META,GOOGL,TSLA,AMD,JPM,XOM")

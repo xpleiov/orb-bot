@@ -172,12 +172,13 @@ def report(trades, holdout=0.5, min_trades=30):
     return "\n".join(lines) + "\n"
 
 
-def account(trades, parts, capital=100_000):
+def account(trades, parts, capital=None):
     """Yearly profit in % of the account, which is split equally between `parts` symbols.
 
     Up to RISK_PCT at risk per trade, leverage capped, no compounding. Also returns the worst
     drop from a peak, in % of the starting account.
     """
+    capital = capital or c.CAPITAL
     years, equity, peak, drop = defaultdict(float), 0.0, 0.0, 0.0
     for t in sorted(trades, key=lambda t: (t["date"], t["time"])):
         qty = s.position_size(capital / parts, c.RISK_PCT, c.MAX_LEVERAGE, t["entry"], t["stop"])
@@ -211,7 +212,7 @@ def yearly(trades, benchmark, symbols=("SPY", "QQQ")):
     done = {n: account(ts, len(symbols)) for n, ts in sides.items()}
     names = list(sides)
     lines = ["", f"## {' and '.join(symbols)}: account return by year, in %", "",
-             f"Half the account on each, up to {c.RISK_PCT:g}% risk per trade, leverage up to {c.MAX_LEVERAGE}x, no compounding, after costs.", "",
+             f"A ${c.CAPITAL:,.0f} account, half on each, up to {c.RISK_PCT:g}% risk per trade, leverage up to {c.MAX_LEVERAGE}x, no compounding, after costs.", "",
              "| Year | " + " | ".join(names) + " | Holding VOO |", "|---|" + "---|" * (len(names) + 1)]
     for year in sorted({t["date"][:4] for t in mine}):
         cells = [f"{done[n][0].get(year, 0):+.1f} ({sum(t['date'][:4] == year for t in sides[n])})" for n in names]

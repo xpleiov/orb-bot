@@ -12,6 +12,7 @@ def _env(name, default, cast=str):
 
 SYMBOL = _env("SYMBOL", "QQQ")
 STRATEGIES = [s.strip().upper() for s in _env("STRATEGIES", "A,B,C").split(",") if s.strip()]
+CAPITAL = _env("CAPITAL", 10_000.0, float)       # the most the bot trades with, even if the account holds more
 RISK_PCT = _env("RISK_PCT", 2.0, float)          # % of each strategy's share of the account
 MAX_LEVERAGE = _env("MAX_LEVERAGE", 3.8, float)  # Alpaca's intraday maximum is 4x
 DATA_FEED = _env("DATA_FEED", "iex")             # "sip" needs the paid Alpaca data plan
