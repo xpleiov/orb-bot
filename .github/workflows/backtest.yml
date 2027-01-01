@@ -1,0 +1,41 @@
+name: Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: First day (data starts in 2016)
+        default: "2021-01-01"
+      strategies:
+        description: Any of A,B,C,BL
+        default: "A,B,C,BL"
+      slippage:
+        description: Slippage in dollars per share, each way
+        default: "0.01"
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      SLIPPAGE_PER_SHARE: ${{ inputs.slippage }}
+      SYMBOL: ${{ vars.SYMBOL }}
+      START: ${{ inputs.start }}
+      NAMES: ${{ inputs.strategies }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r requirements.txt
+      - run: python -m orb check
+      - run: python -m orb backtest --start "$START" --strategies "$NAMES"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backtest
+          path: results/backtest*

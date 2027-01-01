@@ -1,0 +1,40 @@
+name: Scan markets
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: Stocks and ETFs, separated by commas
+        default: "SPY,QQQ,IWM,DIA,SMH,XLK,XLF,XLE,GLD,TLT,AAPL,MSFT,NVDA,AMZN,META,GOOGL,TSLA,AMD,JPM,XOM"
+      start:
+        description: First day (data starts in 2016)
+        default: "2016-01-01"
+      slippage_bps:
+        description: Slippage for single stocks, in hundredths of a percent, each way
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      SYMBOLS: ${{ inputs.symbols }}
+      BPS: ${{ inputs.slippage_bps }}
+      START: ${{ inputs.start }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r requirements.txt
+      - run: python -m orb check
+      - run: python -m orb scan --symbols "$SYMBOLS" --start "$START" --slippage-bps "$BPS"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: scan
+          path: results/backtest*
