@@ -99,6 +99,26 @@ class Live:
         except Exception:
             return False
 
+    def rehearse(self):
+        """Replays the signals of the last finished session from live-feed data. Places no orders."""
+        today = self.clock.now().date()
+        sessions = [x for x in self.api.calendar(today - timedelta(days=30), today) if x[0] < today]
+        (day, self.open, self.close), self.past, self.history = sessions[-1], sessions[:-1], {}
+        range_end = self.open + timedelta(minutes=s.RANGE_MINUTES)
+        last = self.close - timedelta(minutes=s.CANDLE_MINUTES)
+        for symbol in c.SYMBOLS:
+            self.load_history(symbol)
+            minutes = self.todays_minutes(symbol, last)
+            opening = [b for b in minutes if b.t < range_end]
+            candles = s.resample([b for b in minutes if b.t >= range_end], s.CANDLE_MINUTES)
+            d = s.Day(max(b.h for b in opening), min(b.l for b in opening), *self.history[symbol])
+            self.log(f"{symbol} on {day}: {len(opening)}/15 range minutes, {len(candles)} candles, "
+                     f"range {d.range_low:.2f}-{d.range_high:.2f}")
+            for name in c.STRATEGIES:
+                found = [f"{'long' if x == s.LONG else 'short'} at {when:%H:%M}"
+                         for x, when in s.find_signals(s.SPECS[name], d, candles)]
+                self.log(f"{symbol} strategy {name} would have traded: {', '.join(found) or 'nothing'}")
+
     def close_leftovers(self, symbol):
         """Closes a position from an earlier day, in case that day's job was killed."""
         if not self.api.position_qty(symbol):

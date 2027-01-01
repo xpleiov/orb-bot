@@ -376,3 +376,11 @@ def test_stops_early_when_all_trades_are_done(monkeypatch):
     api, trades, log = play(LOSS)
     assert "Every possible trade" in log and api.clock.now() < at(13, 0)
     assert trades["A"]["exit_reason"] == "stop"
+
+
+def test_rehearsal_reads_the_last_session_and_places_no_orders(monkeypatch):
+    monkeypatch.setattr(c, "STRATEGIES", ["A"])
+    clock, lines = FakeClock(at(8, 20, D + timedelta(days=1))), []
+    api = FakeAlpaca(market(UP), clock)
+    Live(api, clock, lambda m, **k: lines.append(m)).rehearse()
+    assert any("would have traded: long at 10:10" in x for x in lines) and api.book == []

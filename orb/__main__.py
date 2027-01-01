@@ -38,6 +38,8 @@ elif args.cmd == "check":
           f"shorting {'on' if a.get('shorting_enabled') else 'OFF'}")
     for x in c.SYMBOLS:
         print(f"{x} last price {api.last_price(x)}, position {api.position_qty(x)}")
+    from .live import Live
+    Live(api).rehearse()
     print("Everything works.")
 elif args.cmd == "scan":
     from .scan import main as scan

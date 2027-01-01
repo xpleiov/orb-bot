@@ -41,6 +41,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -q -r requirements.txt
+      - run: python -m orb check
+        continue-on-error: true
       - run: python -m orb live --until 12:46
 
   afternoon:
