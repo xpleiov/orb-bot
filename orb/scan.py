@@ -194,6 +194,7 @@ def holding(api, symbol, start, end):
     """Yearly return of simply holding, in %, with dividends. {year: %}"""
     from datetime import datetime, time
     a, b = (datetime.combine(x, time(), c.ET) for x in (start, end + timedelta(days=1)))
+    b = min(b, datetime.now(c.ET) - timedelta(minutes=16))  # the free plan refuses newer data
     bars = api.bars(symbol, "1Day", a, b, "sip", adjustment="all")
     out, base = {}, bars[0].o
     for year in sorted({x.t.year for x in bars}):
@@ -243,7 +244,12 @@ def main(api, symbols, start, end, bps, holdout):
     Path("results").mkdir(exist_ok=True)
     text = report(trades, holdout)
     if {"SPY", "QQQ"} <= {t["symbol"] for t in trades}:
-        text += yearly(trades, holding(api, "VOO", start, end))
+        try:
+            benchmark = holding(api, "VOO", start, end)
+        except Exception as e:  # never lose the results over the comparison
+            print(f"No benchmark: {e}", flush=True)
+            benchmark = {}
+        text += yearly(trades, benchmark)
     Path("results/backtest_scan.md").write_text(text)
     with open("results/backtest_scan_trades.csv", "w", newline="") as f:
         w = csv.DictWriter(f, ["strategy", *trades[0].keys()])

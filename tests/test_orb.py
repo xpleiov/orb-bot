@@ -324,9 +324,9 @@ def test_yearly_table_and_benchmark():
     years, _ = scan.account(b, 2)
     assert years["2027"] == pytest.approx(sum(t["net_r"] * t["risk"] * s.position_size(50_000, 2, 3.8, t["entry"], t["stop"]) for t in b) / 1000)
     class Api:
-        def bars(self, *a, **k):
-            assert k["adjustment"] == "all"
+        def bars(self, symbol, tf, start, end, feed, adjustment):
+            assert adjustment == "all" and end <= datetime.now(c.ET) - timedelta(minutes=15)
             return [s.Bar(datetime(y, m, 1, tzinfo=c.ET), 100, 0, 0, p, 1) for y, m, p in
                     ((2025, 1, 100), (2025, 12, 110), (2026, 12, 99))]
-    assert scan.holding(Api(), "VOO", D, D) == pytest.approx({"2025": 10, "2026": -10})
+    assert scan.holding(Api(), "VOO", date(2025, 1, 1), date.today()) == pytest.approx({"2025": 10, "2026": -10})
     assert "| B short |" in scan.yearly(trades, {"2027": 1.0})
