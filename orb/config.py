@@ -10,10 +10,15 @@ def _env(name, default, cast=str):
     return cast(raw) if raw else default
 
 
-SYMBOL = _env("SYMBOL", "QQQ")
-STRATEGIES = [s.strip().upper() for s in _env("STRATEGIES", "A,B,C").split(",") if s.strip()]
+def _list(name, default):
+    return [s.strip().upper() for s in _env(name, default).split(",") if s.strip()]
+
+
+SYMBOL = _env("SYMBOL", "QQQ")           # for the single-market backtest
+SYMBOLS = _list("SYMBOLS", "SPY,QQQ")    # for live paper trading
+STRATEGIES = _list("STRATEGIES", "A")
 CAPITAL = _env("CAPITAL", 10_000.0, float)       # the most the bot trades with, even if the account holds more
-RISK_PCT = _env("RISK_PCT", 2.0, float)          # % of each strategy's share of the account
+RISK_PCT = _env("RISK_PCT", 2.0, float)          # % of each share of the capital; one share per strategy and symbol
 MAX_LEVERAGE = _env("MAX_LEVERAGE", 3.8, float)  # Alpaca's intraday maximum is 4x
 DATA_FEED = _env("DATA_FEED", "iex")             # "sip" needs the paid Alpaca data plan
 

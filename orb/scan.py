@@ -213,7 +213,7 @@ def yearly(trades, benchmark, symbols=("SPY", "QQQ")):
     done = {n: account(ts, len(symbols)) for n, ts in sides.items()}
     names = list(sides)
     lines = ["", f"## {' and '.join(symbols)}: account return by year, in %", "",
-             f"A ${c.CAPITAL:,.0f} account, half on each, up to {c.RISK_PCT:g}% risk per trade, leverage up to {c.MAX_LEVERAGE}x, no compounding, after costs.", "",
+             f"A ${c.CAPITAL:,.0f} account{", half on each" if len(symbols) == 2 else ""}, up to {c.RISK_PCT:g}% risk per trade, leverage up to {c.MAX_LEVERAGE}x, no compounding, after costs.", "",
              "| Year | " + " | ".join(names) + " | Holding VOO |", "|---|" + "---|" * (len(names) + 1)]
     for year in sorted({t["date"][:4] for t in mine}):
         cells = [f"{done[n][0].get(year, 0):+.1f} ({sum(t['date'][:4] == year for t in sides[n])})" for n in names]
@@ -227,7 +227,7 @@ def yearly(trades, benchmark, symbols=("SPY", "QQQ")):
     return "\n".join(lines) + "\n"
 
 
-def main(api, symbols, start, end, bps, holdout):
+def main(api, symbols, start, end, bps, holdout, print_trades=""):
     from . import backtest
     sessions = {d: (o, cl) for d, o, cl in api.calendar(start, end)}
     trades = []
@@ -249,8 +249,12 @@ def main(api, symbols, start, end, bps, holdout):
         except Exception as e:  # never lose the results over the comparison
             print(f"No benchmark: {e}", flush=True)
             benchmark = {}
-        text += yearly(trades, benchmark)
+        for group in (("SPY",), ("QQQ",), ("SPY", "QQQ")):
+            text += yearly(trades, benchmark, group)
     Path("results/backtest_scan.md").write_text(text)
+    for t in select(trades, NAMED[print_trades]) if print_trades else ():
+        print("TRADE", *(f"{v:.5f}" if isinstance(v, float) else v for v in
+                         (t[k] for k in ("symbol", "date", "time", "direction", "entry", "stop", "exit", "risk", "gross_r", "cost_r", "net_r"))), sep=",")
     with open("results/backtest_scan_trades.csv", "w", newline="") as f:
         w = csv.DictWriter(f, ["strategy", *trades[0].keys()])
         w.writeheader()

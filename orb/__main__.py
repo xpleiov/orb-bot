@@ -22,6 +22,7 @@ sc.add_argument("--start", type=date.fromisoformat, default=date(2021, 1, 1))
 sc.add_argument("--end", type=date.fromisoformat, default=date.today())
 sc.add_argument("--slippage-bps", type=float, default=1.0, help="for single stocks, each way")
 sc.add_argument("--holdout", type=float, default=0.5, help="share of the days kept for the second part")
+sc.add_argument("--print-trades", default="", help="also print the trades of one strategy, such as A")
 args = p.parse_args()
 
 names = args.strategies.upper().split(",") if args.cmd == "backtest" else c.STRATEGIES
@@ -35,11 +36,12 @@ elif args.cmd == "check":
     a = api.account()
     print(f"Paper account {a['status']}: equity ${float(a['equity']):,.2f}, buying power ${float(a['buying_power']):,.2f}, "
           f"shorting {'on' if a.get('shorting_enabled') else 'OFF'}")
-    print(f"{c.SYMBOL} last price {api.last_price(c.SYMBOL)}, position {api.position_qty(c.SYMBOL)}")
+    for x in c.SYMBOLS:
+        print(f"{x} last price {api.last_price(x)}, position {api.position_qty(x)}")
     print("Everything works.")
 elif args.cmd == "scan":
     from .scan import main as scan
-    text = scan(api, [x.strip().upper() for x in args.symbols.split(",")], args.start, args.end, args.slippage_bps, args.holdout)
+    text = scan(api, [x.strip().upper() for x in args.symbols.split(",")], args.start, args.end, args.slippage_bps, args.holdout, args.print_trades)
     print(text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:

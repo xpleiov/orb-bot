@@ -169,6 +169,8 @@ def tmp(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     monkeypatch.setattr(c, "CAPITAL", 100_000)
+    monkeypatch.setattr(c, "STRATEGIES", ["A", "B", "C"])
+    monkeypatch.setattr(c, "SYMBOLS", ["QQQ"])
 
 
 def test_capital_caps_the_position(monkeypatch):
@@ -237,11 +239,11 @@ def test_leftover_position_is_closed_next_morning():
     clock = FakeClock(at(8, 20))
     api = FakeAlpaca(market([(0, 600), (14, 603), (390, 601)]), clock)
     clock.t = at(15, 0, date(2027, 1, 4))
-    api.submit(dict(client_order_id="orb-2027-01-04-C-L", side="buy", qty="10", stop_loss={"stop_price": "500"}))
+    api.submit(dict(client_order_id="orb-2027-01-04-C-L-QQQ", symbol="QQQ", side="buy", qty="10", stop_loss={"stop_price": "500"}))
     clock.t = at(8, 20)
     Live(api, clock, lambda *a, **k: None).run()
     assert api.pos == 0
-    assert [t["id"] for t in report.build_trades(api.orders(None))] == ["orb-2027-01-04-C-L"]
+    assert [t["id"] for t in report.build_trades(api.orders(None))] == ["orb-2027-01-04-C-L-QQQ"]
 
 
 def test_refuses_an_account_with_foreign_shares():
@@ -330,3 +332,47 @@ def test_yearly_table_and_benchmark():
                     ((2025, 1, 100), (2025, 12, 110), (2026, 12, 99))]
     assert scan.holding(Api(), "VOO", date(2025, 1, 1), date.today()) == pytest.approx({"2025": 10, "2026": -10})
     assert "| B short |" in scan.yearly(trades, {"2027": 1.0})
+
+
+# ---------------------------------------------------------------- two markets at once
+class TwoMarkets:
+    """One FakeAlpaca per symbol behind a single account."""
+    def __init__(self, parts):
+        self.parts = parts
+        for i, p in enumerate(parts.values()):
+            p.n = i * 1_000_000
+    def calendar(self, a, b): return next(iter(self.parts.values())).calendar(a, b)
+    def account(self): return {"equity": "25000", "buying_power": "100000"}
+    def bars(self, sym, *a): return self.parts[sym].bars(sym, *a)
+    def last_price(self, sym): return self.parts[sym].last_price(sym)
+    def position_qty(self, sym): return self.parts[sym].position_qty(sym)
+    def orders(self, syms, **k): return [o for x in syms.split(",") for o in self.parts[x].orders(x, **k)]
+    def submit(self, b): return self.parts[b["symbol"]].submit(b)
+    def cancel(self, i): [p.cancel(i) for p in self.parts.values()]
+    def order_by_client_id(self, cid):
+        return next((o for p in self.parts.values() if (o := p.order_by_client_id(cid))), None)
+
+
+def test_two_markets_share_the_capital(monkeypatch):
+    monkeypatch.setattr(c, "STRATEGIES", ["A"])
+    monkeypatch.setattr(c, "SYMBOLS", ["SPY", "QQQ"])
+    monkeypatch.setattr(c, "CAPITAL", 10_000)
+    clock, lines = FakeClock(at(8, 20)), []
+    api = TwoMarkets({"SPY": FakeAlpaca(market(UP), clock), "QQQ": FakeAlpaca(market(LOSS), clock)})
+    bot = lambda: Live(api, clock, lambda m, **k: lines.append(m))
+    bot().run("12:46")
+    clock.sleep(60)
+    bot().run()
+    trades = {t["symbol"]: t for t in report.build_trades(api.orders("SPY,QQQ"))}
+    assert "ERROR" not in "\n".join(lines)
+    assert {k: t["exit_reason"] for k, t in trades.items()} == {"SPY": "close", "QQQ": "stop"}
+    assert all(t["qty"] * t["entry"] <= 5_000 * 3.8 for t in trades.values())
+    assert trades["QQQ"]["net"] == pytest.approx(-100, abs=15)  # 2% of 5,000
+    assert not any(api.position_qty(x) for x in c.SYMBOLS)
+
+
+def test_stops_early_when_all_trades_are_done(monkeypatch):
+    monkeypatch.setattr(c, "STRATEGIES", ["A"])
+    api, trades, log = play(LOSS)
+    assert "Every possible trade" in log and api.clock.now() < at(13, 0)
+    assert trades["A"]["exit_reason"] == "stop"

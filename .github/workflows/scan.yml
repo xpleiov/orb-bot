@@ -12,6 +12,9 @@ on:
       slippage_bps:
         description: Slippage for single stocks, in hundredths of a percent, each way
         default: "1"
+      print_trades:
+        description: Also print every trade of one strategy, such as A
+        default: ""
 
 permissions:
   contents: read
@@ -25,6 +28,7 @@ jobs:
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       SYMBOLS: ${{ inputs.symbols }}
       BPS: ${{ inputs.slippage_bps }}
+      TRADES: ${{ inputs.print_trades }}
       START: ${{ inputs.start }}
     steps:
       - uses: actions/checkout@v7
@@ -33,7 +37,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -q -r requirements.txt
       - run: python -m orb check
-      - run: python -m orb scan --symbols "$SYMBOLS" --start "$START" --slippage-bps "$BPS"
+      - run: python -m orb scan --symbols "$SYMBOLS" --start "$START" --slippage-bps "$BPS" --print-trades "$TRADES"
       - uses: actions/upload-artifact@v7
         with:
           name: scan
