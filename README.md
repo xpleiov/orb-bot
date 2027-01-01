@@ -39,7 +39,7 @@ Results are profit per $1 risked, after costs. The days are split in two, so tha
 be judged on the second. With thousands of combinations some always look good by luck: only trust one that holds up in
 the second part too. The video does not name its six exits; the scan uses close, 1R, 2R, 1 ATR, 2 ATR and 3 ATR.
 
-`results/first-scan.md` is a first scan of 13 symbols, December 2025 to December 2026.
+`results/long-scan.md` has 20 symbols from 2016 to 2026. `results/first-scan.md` is the earlier 13-month test, which the long one did not confirm.
 
 ## Rules
 
